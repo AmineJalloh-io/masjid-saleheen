@@ -342,20 +342,6 @@
             flex-wrap: wrap;
         }
 
-        /* sub-category reveal */
-        .sub-category-wrap {
-            transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
-            max-height: 0;
-            overflow: hidden;
-            opacity: 0;
-            margin: 0;
-        }
-        .sub-category-wrap.visible {
-            max-height: 200px;
-            opacity: 1;
-            margin: 0.5rem 0 0.9rem 0;
-        }
-
         .badge-donation {
             display: inline-block;
             background: #fef3c7;
@@ -377,12 +363,22 @@
             display: inline-block;
         }
 
-        /* small tweaks */
         .merchant-panel h3 {
             display: flex;
             align-items: center;
             gap: 0.4rem;
             flex-wrap: wrap;
+        }
+
+        .donation-badge {
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 0.6rem;
+            padding: 0.1rem 0.6rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            margin-left: 0.4rem;
+            display: inline-block;
         }
     </style>
 </head>
@@ -514,35 +510,23 @@
                         <input type="text" id="recipientNameField" class="readonly-field" readonly placeholder="Auto-filled" />
                     </div>
 
+                    <!-- DONATION CATEGORY DROPDOWN (replaces Business Category) -->
                     <div class="form-group">
-                        <label>📂 Business category *</label>
-                        <select id="businessType">
-                            <option value="" disabled selected>– Select –</option>
-                            <option value="Buy">Buy</option>
-                            <option value="Transfer">Transfer</option>
-                            <option value="Osusu">Osusu</option>
-                            <option value="Donation">Donation</option>
-                            <option value="Contribution">Contribution</option>
-                            <option value="Subscription">Subscription</option>
-                            <option value="Rent">Rent</option>
-                            <option value="Services">Services</option>
+                        <label>📂 Donation Category *</label>
+                        <select id="donationCategory">
+                            <option value="" disabled selected>– Select donation category –</option>
+                            <option value="Fee Sabililah">Fee Sabililah</option>
+                            <option value="Feeding">Feeding</option>
+                            <option value="Ramadan Iftar">Ramadan Iftar</option>
+                            <!-- Replaced standalone Iftar with Maintainance -->
+                            <option value="Maintainance">Maintainance</option>
+                            <option value="Imam Affairs">Imam Affairs</option>
+                            <option value="Zaka">Zaka</option>
+                            <option value="Education">Education</option>
+                            <option value="Children">Children</option>
+                            <option value="Others">Others</option>
                         </select>
-                    </div>
-
-                    <!-- Sub-category for Donation (hidden by default) -->
-                    <div class="sub-category-wrap" id="subCategoryWrap">
-                        <div class="form-group">
-                            <label>🎯 Donation purpose *</label>
-                            <select id="donationSubCategory">
-                                <option value="" disabled selected>– Select purpose –</option>
-                                <option value="Feeding">🍲 Feeding</option>
-                                <option value="Light bill">💡 Light bill</option>
-                                <option value="Fuel">⛽ Fuel</option>
-                                <option value="Renovation">🔨 Renovation</option>
-                                <option value="Education/Learning">📚 Education / Learning</option>
-                            </select>
-                            <div id="subCatError" class="error-text"></div>
-                        </div>
+                        <div id="donationCategoryError" class="error-text"></div>
                     </div>
 
                     <div class="form-group">
@@ -635,7 +619,8 @@
             const amount = document.getElementById('amountInput');
             const amountErr = document.getElementById('amountError');
             const recipientField = document.getElementById('recipientNameField');
-            const bizCat = document.getElementById('businessType');
+            const donationCat = document.getElementById('donationCategory');
+            const donationCatError = document.getElementById('donationCategoryError');
             const txField = document.getElementById('transactionIdField');
             const genTx = document.getElementById('generateIdBtn');
             const txErr = document.getElementById('txIdError');
@@ -657,11 +642,6 @@
             const dispPos = document.getElementById('displayPosition');
             const dispRec = document.getElementById('displayRecipientName');
 
-            // sub-category elements
-            const subCatWrap = document.getElementById('subCategoryWrap');
-            const donationSubCat = document.getElementById('donationSubCategory');
-            const subCatError = document.getElementById('subCatError');
-
             // Policy modal
             const policyModal = document.getElementById('policyModal');
             const policyOk = document.getElementById('policyOkBtn');
@@ -674,19 +654,6 @@
                 policyStatusSpan.style.color = "#15803d";
                 policyModal.classList.remove('active');
             };
-
-            // ---------- toggle sub-category ----------
-            bizCat.addEventListener('change', function() {
-                if (this.value === 'Donation') {
-                    subCatWrap.classList.add('visible');
-                    donationSubCat.required = true;
-                } else {
-                    subCatWrap.classList.remove('visible');
-                    donationSubCat.required = false;
-                    donationSubCat.value = '';
-                    subCatError.innerText = '';
-                }
-            });
 
             // ---------- client storage ----------
             function isRegistered() { return localStorage.getItem('clientRegistered') === 'true'; }
@@ -772,18 +739,11 @@
 
             // ---------- AUTO-FILL with NEW business details ----------
             function autoFillRegistration() {
-                // Business: Masjid Saleheen
-                // Address: Davis Street, Kissy, Freetown
-                // Email: info@masjidsaleheen.org (placeholder)
-                // Recipient: Salman Sankoh
-                // Identifier: 073955552  (9-digit phone)
-                // Position: Owner / CEO
                 popupBiz.value = "Masjid Saleheen";
                 popupAddr.value = "Davis Street, Kissy, Freetown";
                 popupEmail.value = "info@masjidsaleheen.org";
                 popupRec.value = "Salman Sankoh";
                 popupId.value = "073955552";
-                // select Owner / CEO
                 const options = popupPos.options;
                 for (let i = 0; i < options.length; i++) {
                     if (options[i].value === "Owner / CEO") {
@@ -797,7 +757,6 @@
                         idHint.innerText = "";
                 }, 2500);
 
-                // small feedback
                 const tempMsg = document.createElement('div');
                 tempMsg.innerText = "✨ Masjid Saleheen data filled! Click 'Register & Continue'";
                 tempMsg.style.background = "#e0f2fe";
@@ -838,7 +797,6 @@
                 txField.value = genTxId();
                 regModal.style.display = 'none';
                 mainContent.classList.remove('blurred');
-                // reset popup fields
                 popupBiz.value = '';
                 popupAddr.value = '';
                 popupEmail.value = '';
@@ -860,10 +818,8 @@
 
             function resetMerchantOnly() {
                 amount.value = '';
-                bizCat.value = '';
-                donationSubCat.value = '';
-                subCatWrap.classList.remove('visible');
-                subCatError.innerText = '';
+                donationCat.value = '';
+                donationCatError.innerText = '';
                 agreeRadios.forEach(r => r.checked = false);
                 amountErr.innerText = '';
                 ussdArea.style.display = 'none';
@@ -900,10 +856,8 @@
                 regModal.style.display = 'flex';
                 mainContent.classList.add('blurred');
                 recipientField.value = '';
-                // also reset sub-category
-                donationSubCat.value = '';
-                subCatWrap.classList.remove('visible');
-                subCatError.innerText = '';
+                donationCat.value = '';
+                donationCatError.innerText = '';
             }
 
             // ---------- USSD ----------
@@ -956,7 +910,7 @@
                 const serial = serialField.value.trim(),
                     amt = amount.value.trim(),
                     rec = recipientField.value.trim(),
-                    cat = bizCat.value,
+                    cat = donationCat.value,
                     tx = txField.value.trim();
                 let agree = null;
                 for (let r of agreeRadios)
@@ -972,24 +926,14 @@
                 if (!amt || isNaN(amt) || parseInt(amt) <= 0) { amountErr.innerText = "Valid amount";
                     showFeedback("Enter amount", "error"); return; }
                 if (!rec) { showFeedback("Recipient name missing", "error"); return; }
-                if (!cat) { showFeedback("Select category", "error"); return; }
+                if (!cat) { donationCatError.innerText = "Please select a donation category.";
+                    showFeedback("Select donation category", "error"); return; }
+                donationCatError.innerText = '';
                 if (!tx || !/^NW\d{7}\.\d{5}\.M\d{7}$/.test(tx)) { txErr.innerText = "Invalid TX";
                     showFeedback("Invalid Transaction ID", "error"); return; }
                 if (agree !== "Yes") { showFeedback("Must agree to transaction agreement", "error"); return; }
                 if (!policyOkFlag) { showFeedback("Please agree to policy", "error"); return; }
                 if (!serial || serial === "--") { showFeedback("Serial number missing", "error"); return; }
-
-                // Donation sub-category required
-                let donationPurpose = '';
-                if (cat === 'Donation') {
-                    donationPurpose = donationSubCat.value.trim();
-                    if (!donationPurpose) {
-                        subCatError.innerText = "Please select a donation purpose.";
-                        showFeedback("Select donation purpose", "error");
-                        return;
-                    }
-                    subCatError.innerText = '';
-                }
 
                 const formData = new FormData();
                 formData.append("type", "merchant_registration");
@@ -1001,11 +945,10 @@
                 formData.append("serial_number", serial);
                 formData.append("amount", amt);
                 formData.append("recipient_name", rec);
-                formData.append("category", cat);
+                formData.append("donation_category", cat);
                 formData.append("transaction_id", tx);
                 formData.append("transaction_agreement", agree);
                 formData.append("policy_confirmed", "Yes");
-                if (donationPurpose) formData.append("donation_purpose", donationPurpose);
                 if (stored) formData.append("full_client_data", stored);
 
                 pay.innerHTML = "⏳ Processing...";
@@ -1013,7 +956,7 @@
                 try {
                     const res = await fetch(MERCHANT_ENDPOINT, { method: "POST", body: formData, headers: { 'Accept': 'application/json' } });
                     if (res.ok) {
-                        showFeedback(`✅ Payment successful! Serial: ${serial} | TX: ${tx}${donationPurpose ? ' | Purpose: ' + donationPurpose : ''}`, "success");
+                        showFeedback(`✅ Payment successful! Serial: ${serial} | TX: ${tx} | Category: ${cat}`, "success");
                         resetMerchantOnly();
                     } else {
                         let err = await res.text();
@@ -1053,12 +996,12 @@
                 else idHint.innerText = "";
             };
 
+            donationCat.onchange = () => {
+                if (donationCat.value) donationCatError.innerText = '';
+            };
+
             loadSerial();
             loadSession();
-
-            // If "Donation" is pre-selected (e.g., from auto-fill), show sub-category
-            // but auto-fill only fills registration modal, not merchant panel.
-            // However, if user manually selects Donation, the change event handles it.
         })();
     </script>
 

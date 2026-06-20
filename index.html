@@ -194,7 +194,8 @@
         .pay-button,
         .release-button,
         .gen-id-button,
-        .reset-btn {
+        .reset-btn,
+        .send-receipt-btn {
             width: 100%;
             padding: 0.65rem;
             border: none;
@@ -225,6 +226,13 @@
             background: #e2e8f0;
             color: #1e293b;
         }
+        .send-receipt-btn {
+            background: #059669;
+            color: white;
+            width: auto;
+            padding: 0.5rem 1.2rem;
+            margin-top: 0.5rem;
+        }
 
         .ussd-output {
             background: #f1f5f9;
@@ -247,7 +255,8 @@
         }
 
         .policy-modal-overlay,
-        .modal-overlay {
+        .modal-overlay,
+        .receipt-modal-overlay {
             position: fixed;
             top: 0;
             left: 0;
@@ -265,19 +274,25 @@
         }
 
         .policy-modal-overlay.active,
-        .modal-overlay[style*="display: flex"] {
+        .modal-overlay[style*="display: flex"],
+        .receipt-modal-overlay.active {
             visibility: visible;
             opacity: 1;
         }
 
         .policy-modal,
-        .registration-modal {
+        .registration-modal,
+        .receipt-modal {
             background: white;
             border-radius: 1.5rem;
             max-width: 550px;
             width: 90%;
             max-height: 90vh;
             overflow-y: auto;
+        }
+
+        .receipt-modal {
+            max-width: 600px;
         }
 
         .modal-header {
@@ -380,6 +395,86 @@
             margin-left: 0.4rem;
             display: inline-block;
         }
+
+        /* Receipt styles */
+        .receipt-content {
+            background: #f8fafc;
+            border-radius: 0.8rem;
+            padding: 1rem;
+            font-size: 0.8rem;
+            border: 1px dashed #94a3b8;
+            margin: 0.5rem 0;
+        }
+
+        .receipt-content .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .receipt-content .row:last-child {
+            border-bottom: none;
+        }
+
+        .receipt-content .label {
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .receipt-content .value {
+            color: #0f172a;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        .receipt-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 0.75rem;
+        }
+
+        .receipt-actions button {
+            padding: 0.5rem 1.2rem;
+            border: none;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .btn-sms {
+            background: #059669;
+            color: white;
+        }
+
+        .btn-copy-receipt {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-close-receipt {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .receipt-title {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0b2b3f;
+            margin-bottom: 0.5rem;
+        }
+
+        .receipt-subtitle {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-bottom: 0.8rem;
+        }
     </style>
 </head>
 <body>
@@ -417,6 +512,18 @@
                     <input type="text" id="popupIdentifier" placeholder="e.g., 761234567 or 892345" />
                     <div id="popupIdentifierError" class="error-text"></div>
                 </div>
+
+                <!-- NEW: Contact Person fields -->
+                <div class="form-group">
+                    <label>👤 Contact Person Name *</label>
+                    <input type="text" id="popupContactName" placeholder="Full name of contact person" />
+                </div>
+                <div class="form-group">
+                    <label>📞 Contact Person Phone *</label>
+                    <input type="text" id="popupContactPhone" placeholder="e.g., 761234567" />
+                    <div id="popupContactPhoneError" class="error-text"></div>
+                </div>
+
                 <div class="form-group">
                     <label>💼 Your position *</label>
                     <select id="popupPosition">
@@ -453,6 +560,26 @@
         </div>
     </div>
 
+    <!-- RECEIPT MODAL -->
+    <div id="receiptModal" class="receipt-modal-overlay">
+        <div class="receipt-modal">
+            <div class="modal-header">
+                <h2>🧾 Payment Receipt</h2>
+                <p>Transaction confirmed</p>
+            </div>
+            <div class="modal-body" id="receiptBody">
+                <!-- dynamically filled -->
+            </div>
+            <div class="modal-footer">
+                <div class="receipt-actions">
+                    <button class="btn-sms" id="sendReceiptSmsBtn">📱 Send via SMS</button>
+                    <button class="btn-copy-receipt" id="copyReceiptBtn">📋 Copy Receipt</button>
+                    <button class="btn-close-receipt" id="closeReceiptBtn">✕ Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MAIN CONTENT -->
     <div class="main-content blurred" id="mainContent">
         <div class="front-card">
@@ -470,6 +597,8 @@
                         <p><strong>Identifier:</strong> <span id="displayIdentifier">—</span></p>
                         <p><strong>Occupation:</strong> <span id="displayPosition">—</span></p>
                         <p><strong>Recipient:</strong> <span id="displayRecipientName">—</span></p>
+                        <p><strong>Contact Person:</strong> <span id="displayContactName">—</span></p>
+                        <p><strong>Contact Phone:</strong> <span id="displayContactPhone">—</span></p>
                     </div>
                     <button id="resetRegistrationBtn" class="reset-btn">🔄 Reset & Register New Client</button>
                 </div>
@@ -494,6 +623,17 @@
                         <label>Occupation</label>
                         <input type="text" id="merchantPosition" class="readonly-field" readonly />
                     </div>
+
+                    <!-- Contact Person fields (pre-filled from registration) -->
+                    <div class="form-group">
+                        <label>👤 Contact Person</label>
+                        <input type="text" id="merchantContactName" class="readonly-field" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label>📞 Contact Phone</label>
+                        <input type="text" id="merchantContactPhone" class="readonly-field" readonly />
+                    </div>
+
                     <div class="form-group">
                         <label>🔢 Serial Number</label>
                         <input type="text" id="serialNumberField" class="readonly-field" readonly value="--" />
@@ -510,7 +650,7 @@
                         <input type="text" id="recipientNameField" class="readonly-field" readonly placeholder="Auto-filled" />
                     </div>
 
-                    <!-- DONATION CATEGORY DROPDOWN (replaces Business Category) -->
+                    <!-- DONATION CATEGORY DROPDOWN -->
                     <div class="form-group">
                         <label>📂 Donation Category *</label>
                         <select id="donationCategory">
@@ -518,7 +658,6 @@
                             <option value="Fee Sabililah">Fee Sabililah</option>
                             <option value="Feeding">Feeding</option>
                             <option value="Ramadan Iftar">Ramadan Iftar</option>
-                            <!-- Replaced standalone Iftar with Maintainance -->
                             <option value="Maintainance">Maintainance</option>
                             <option value="Imam Affairs">Imam Affairs</option>
                             <option value="Zaka">Zaka</option>
@@ -605,6 +744,9 @@
             const popupRec = document.getElementById('popupRecipientName');
             const popupId = document.getElementById('popupIdentifier');
             const popupPos = document.getElementById('popupPosition');
+            const popupContactName = document.getElementById('popupContactName');
+            const popupContactPhone = document.getElementById('popupContactPhone');
+            const popupContactPhoneError = document.getElementById('popupContactPhoneError');
             const regBtn = document.getElementById('confirmRegistrationBtn');
             const popupErrorSpan = document.getElementById('popupModalError');
             const idHint = document.getElementById('popupIdentifierError');
@@ -615,6 +757,8 @@
             const mAddr = document.getElementById('merchantAddress');
             const mId = document.getElementById('merchantIdentifier');
             const mPos = document.getElementById('merchantPosition');
+            const mContactName = document.getElementById('merchantContactName');
+            const mContactPhone = document.getElementById('merchantContactPhone');
             const serialField = document.getElementById('serialNumberField');
             const amount = document.getElementById('amountInput');
             const amountErr = document.getElementById('amountError');
@@ -641,6 +785,15 @@
             const dispId = document.getElementById('displayIdentifier');
             const dispPos = document.getElementById('displayPosition');
             const dispRec = document.getElementById('displayRecipientName');
+            const dispContactName = document.getElementById('displayContactName');
+            const dispContactPhone = document.getElementById('displayContactPhone');
+
+            // Receipt modal
+            const receiptModal = document.getElementById('receiptModal');
+            const receiptBody = document.getElementById('receiptBody');
+            const sendReceiptSmsBtn = document.getElementById('sendReceiptSmsBtn');
+            const copyReceiptBtn = document.getElementById('copyReceiptBtn');
+            const closeReceiptBtn = document.getElementById('closeReceiptBtn');
 
             // Policy modal
             const policyModal = document.getElementById('policyModal');
@@ -673,6 +826,8 @@
                 mAddr.value = data.address || '';
                 mId.value = data.identifier || '';
                 mPos.value = data.position || '';
+                mContactName.value = data.contactName || '';
+                mContactPhone.value = data.contactPhone || '';
                 serialField.value = data.serialNumber || '--';
                 recipientField.value = data.recipientName || '';
                 dispBiz.innerText = data.businessName || '—';
@@ -680,6 +835,8 @@
                 dispId.innerText = data.identifier || '—';
                 dispPos.innerText = data.position || '—';
                 dispRec.innerText = data.recipientName || '—';
+                dispContactName.innerText = data.contactName || '—';
+                dispContactPhone.innerText = data.contactPhone || '—';
             }
 
             function loadSession() {
@@ -696,6 +853,8 @@
                     mAddr.value = '';
                     mId.value = '';
                     mPos.value = '';
+                    mContactName.value = '';
+                    mContactPhone.value = '';
                     serialField.value = '--';
                     recipientField.value = '';
                     dispBiz.innerText = '—';
@@ -703,6 +862,8 @@
                     dispId.innerText = '—';
                     dispPos.innerText = '—';
                     dispRec.innerText = '—';
+                    dispContactName.innerText = '—';
+                    dispContactPhone.innerText = '—';
                     txField.value = '';
                 }
             }
@@ -720,7 +881,10 @@
                 const rec = popupRec.value.trim();
                 const id = popupId.value.trim();
                 const pos = popupPos.value;
-                if (!biz || !addr || !email || !rec || !id || !pos) {
+                const cName = popupContactName.value.trim();
+                const cPhone = popupContactPhone.value.trim();
+
+                if (!biz || !addr || !email || !rec || !id || !pos || !cName || !cPhone) {
                     showPopupErr("All fields required.");
                     return false;
                 }
@@ -734,6 +898,13 @@
                     showPopupErr("Identifier: 9 digits or 6 alphanumeric.");
                     return false;
                 }
+                // Contact phone: must be 9 digits
+                if (!/^\d{9}$/.test(cPhone)) {
+                    popupContactPhoneError.innerText = "Contact phone must be 9 digits.";
+                    return false;
+                } else {
+                    popupContactPhoneError.innerText = "";
+                }
                 return true;
             }
 
@@ -744,6 +915,8 @@
                 popupEmail.value = "info@masjidsaleheen.org";
                 popupRec.value = "Salman Sankoh";
                 popupId.value = "073955552";
+                popupContactName.value = "Abdul Rahman";
+                popupContactPhone.value = "076123456";
                 const options = popupPos.options;
                 for (let i = 0; i < options.length; i++) {
                     if (options[i].value === "Owner / CEO") {
@@ -756,6 +929,7 @@
                     if (idHint && idHint.innerText === "✓ Auto-filled (9-digit phone)")
                         idHint.innerText = "";
                 }, 2500);
+                popupContactPhoneError.innerText = "";
 
                 const tempMsg = document.createElement('div');
                 tempMsg.innerText = "✨ Masjid Saleheen data filled! Click 'Register & Continue'";
@@ -788,6 +962,8 @@
                     recipientName: popupRec.value.trim(),
                     identifier: popupId.value.trim(),
                     position: popupPos.value,
+                    contactName: popupContactName.value.trim(),
+                    contactPhone: popupContactPhone.value.trim(),
                     serialNumber: serialNum,
                     registeredAt: new Date().toISOString()
                 };
@@ -797,12 +973,16 @@
                 txField.value = genTxId();
                 regModal.style.display = 'none';
                 mainContent.classList.remove('blurred');
+                // reset popup fields
                 popupBiz.value = '';
                 popupAddr.value = '';
                 popupEmail.value = '';
                 popupRec.value = '';
                 popupId.value = '';
                 popupPos.value = '';
+                popupContactName.value = '';
+                popupContactPhone.value = '';
+                popupContactPhoneError.innerText = '';
 
                 const fd = new FormData();
                 fd.append("type", "client_registration");
@@ -812,6 +992,8 @@
                 fd.append("recipient_name", clientData.recipientName);
                 fd.append("identifier", clientData.identifier);
                 fd.append("position", clientData.position);
+                fd.append("contact_name", clientData.contactName);
+                fd.append("contact_phone", clientData.contactPhone);
                 fd.append("assigned_serial", clientData.serialNumber);
                 fetch(REGISTRATION_ENDPOINT, { method: "POST", body: fd }).catch(e => console.log);
             }
@@ -828,7 +1010,14 @@
                 if (isRegistered()) {
                     const saved = localStorage.getItem('clientData');
                     if (saved) {
-                        try { recipientField.value = JSON.parse(saved).recipientName || ''; } catch (e) {}
+                        try {
+                            const d = JSON.parse(saved);
+                            recipientField.value = d.recipientName || '';
+                            mContactName.value = d.contactName || '';
+                            mContactPhone.value = d.contactPhone || '';
+                            dispContactName.innerText = d.contactName || '—';
+                            dispContactPhone.innerText = d.contactPhone || '—';
+                        } catch (e) {}
                     }
                 }
             }
@@ -839,6 +1028,8 @@
                 mAddr.value = '';
                 mId.value = '';
                 mPos.value = '';
+                mContactName.value = '';
+                mContactPhone.value = '';
                 serialField.value = '--';
                 recipientField.value = '';
                 resetMerchantOnly();
@@ -850,6 +1041,8 @@
                 dispId.innerText = '—';
                 dispPos.innerText = '—';
                 dispRec.innerText = '—';
+                dispContactName.innerText = '—';
+                dispContactPhone.innerText = '—';
                 txField.value = '';
                 ussdArea.style.display = 'none';
                 feedback.style.display = 'none';
@@ -858,6 +1051,7 @@
                 recipientField.value = '';
                 donationCat.value = '';
                 donationCatError.innerText = '';
+                receiptModal.classList.remove('active');
             }
 
             // ---------- USSD ----------
@@ -898,6 +1092,104 @@
                 if (type !== 'error') setTimeout(() => feedback.style.display = 'none', 5000);
             }
 
+            // ---------- RECEIPT ----------
+            function buildReceiptHTML(data) {
+                const now = new Date().toLocaleString();
+                return `
+                    <div class="receipt-title">🧾 DirectPay Receipt</div>
+                    <div class="receipt-subtitle">Transaction confirmed on ${now}</div>
+                    <div class="receipt-content">
+                        <div class="row"><span class="label">Business Name</span><span class="value">${data.businessName}</span></div>
+                        <div class="row"><span class="label">Address</span><span class="value">${data.address}</span></div>
+                        <div class="row"><span class="label">Identifier</span><span class="value">${data.identifier}</span></div>
+                        <div class="row"><span class="label">Occupation</span><span class="value">${data.position}</span></div>
+                        <div class="row"><span class="label">Serial Number</span><span class="value">${data.serialNumber}</span></div>
+                        <div class="row"><span class="label">Amount (Le)</span><span class="value">${data.amount}</span></div>
+                        <div class="row"><span class="label">Recipient Name</span><span class="value">${data.recipientName}</span></div>
+                        <div class="row"><span class="label">Donation Category</span><span class="value">${data.donationCategory}</span></div>
+                        <div class="row"><span class="label">Transaction ID</span><span class="value">${data.transactionId}</span></div>
+                        <div class="row"><span class="label">Contact Person</span><span class="value">${data.contactName}</span></div>
+                        <div class="row"><span class="label">Contact Phone</span><span class="value">${data.contactPhone}</span></div>
+                        <div class="row"><span class="label">Policy</span><span class="value">✅ Confirmed</span></div>
+                        <div class="row"><span class="label">Agreement</span><span class="value">${data.agreement}</span></div>
+                        <div class="row"><span class="label">Timestamp</span><span class="value">${now}</span></div>
+                    </div>
+                `;
+            }
+
+            function buildSmsBody(data) {
+                const now = new Date().toLocaleString();
+                return `🧾 DIRECTPAY RECEIPT\n` +
+                    `Business: ${data.businessName}\n` +
+                    `Address: ${data.address}\n` +
+                    `Identifier: ${data.identifier}\n` +
+                    `Serial: ${data.serialNumber}\n` +
+                    `Amount: Le ${data.amount}\n` +
+                    `Recipient: ${data.recipientName}\n` +
+                    `Category: ${data.donationCategory}\n` +
+                    `TX ID: ${data.transactionId}\n` +
+                    `Contact: ${data.contactName} (${data.contactPhone})\n` +
+                    `Agreement: ${data.agreement}\n` +
+                    `Time: ${now}\n` +
+                    `-- DirectPay --`;
+            }
+
+            let lastReceiptData = null;
+
+            function showReceipt(data) {
+                lastReceiptData = data;
+                receiptBody.innerHTML = buildReceiptHTML(data);
+                receiptModal.classList.add('active');
+            }
+
+            // Send SMS via sms: protocol
+            function sendReceiptSms() {
+                if (!lastReceiptData) return;
+                const data = lastReceiptData;
+                const body = buildSmsBody(data);
+                // Send to recipient phone AND contact phone
+                // We'll use the recipient phone as primary, and also open a second SMS for contact
+                // Actually, let's just open SMS with both numbers: recipient and contact
+                // On mobile, we can only open one SMS at a time. Let's open for recipient.
+                const recipientPhone = data.identifier; // identifier is the phone number
+                const contactPhone = data.contactPhone;
+
+                // Open SMS for recipient
+                const smsUri = `sms:${recipientPhone}?body=${encodeURIComponent(body)}`;
+                window.location.href = smsUri;
+
+                // For contact person, we'll show a prompt to send separately
+                setTimeout(() => {
+                    if (confirm(`Send receipt to contact person (${contactPhone}) as well?`)) {
+                        const smsContact = `sms:${contactPhone}?body=${encodeURIComponent(body)}`;
+                        window.location.href = smsContact;
+                    }
+                }, 500);
+            }
+
+            // Copy receipt to clipboard
+            function copyReceipt() {
+                if (!lastReceiptData) return;
+                const data = lastReceiptData;
+                const text = buildSmsBody(data);
+                navigator.clipboard.writeText(text).then(() => {
+                    const orig = copyReceiptBtn.innerText;
+                    copyReceiptBtn.innerText = "✅ Copied!";
+                    setTimeout(() => copyReceiptBtn.innerText = orig, 2000);
+                }).catch(() => {
+                    // fallback
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    const orig = copyReceiptBtn.innerText;
+                    copyReceiptBtn.innerText = "✅ Copied!";
+                    setTimeout(() => copyReceiptBtn.innerText = orig, 2000);
+                });
+            }
+
             // ---------- PAY ----------
             async function processPay() {
                 feedback.style.display = 'none';
@@ -912,6 +1204,9 @@
                     rec = recipientField.value.trim(),
                     cat = donationCat.value,
                     tx = txField.value.trim();
+                const cName = mContactName.value.trim(),
+                    cPhone = mContactPhone.value.trim();
+
                 let agree = null;
                 for (let r of agreeRadios)
                     if (r.checked) { agree = r.value; break; }
@@ -934,6 +1229,7 @@
                 if (agree !== "Yes") { showFeedback("Must agree to transaction agreement", "error"); return; }
                 if (!policyOkFlag) { showFeedback("Please agree to policy", "error"); return; }
                 if (!serial || serial === "--") { showFeedback("Serial number missing", "error"); return; }
+                if (!cName || !cPhone) { showFeedback("Contact person details missing. Re-register.", "error"); return; }
 
                 const formData = new FormData();
                 formData.append("type", "merchant_registration");
@@ -949,6 +1245,8 @@
                 formData.append("transaction_id", tx);
                 formData.append("transaction_agreement", agree);
                 formData.append("policy_confirmed", "Yes");
+                formData.append("contact_name", cName);
+                formData.append("contact_phone", cPhone);
                 if (stored) formData.append("full_client_data", stored);
 
                 pay.innerHTML = "⏳ Processing...";
@@ -956,7 +1254,23 @@
                 try {
                     const res = await fetch(MERCHANT_ENDPOINT, { method: "POST", body: formData, headers: { 'Accept': 'application/json' } });
                     if (res.ok) {
-                        showFeedback(`✅ Payment successful! Serial: ${serial} | TX: ${tx} | Category: ${cat}`, "success");
+                        const receiptData = {
+                            businessName: biz,
+                            address: addr,
+                            identifier: iden,
+                            position: pos,
+                            serialNumber: serial,
+                            amount: amt,
+                            recipientName: rec,
+                            donationCategory: cat,
+                            transactionId: tx,
+                            contactName: cName,
+                            contactPhone: cPhone,
+                            agreement: agree
+                        };
+                        showFeedback(`✅ Payment successful! Serial: ${serial} | TX: ${tx}`, "success");
+                        // Show receipt
+                        showReceipt(receiptData);
                         resetMerchantOnly();
                     } else {
                         let err = await res.text();
@@ -982,6 +1296,11 @@
                 else showFeedback("No USSD", "error"); };
             pay.onclick = processPay;
 
+            // Receipt modal buttons
+            sendReceiptSmsBtn.onclick = sendReceiptSms;
+            copyReceiptBtn.onclick = copyReceipt;
+            closeReceiptBtn.onclick = () => receiptModal.classList.remove('active');
+
             amount.oninput = () => {
                 if (amount.value && parseInt(amount.value) > 0) amountErr.innerText = "";
                 else if (amount.value) amountErr.innerText = "Positive number";
@@ -994,6 +1313,15 @@
                 else if (/^[A-Za-z0-9]{6}$/.test(v)) idHint.innerText = "✓ Valid agent code";
                 else if (v.length > 0) idHint.innerText = "⚠️ 9 digits or 6 chars";
                 else idHint.innerText = "";
+            };
+
+            popupContactPhone.oninput = () => {
+                const v = popupContactPhone.value.trim();
+                if (v.length > 0 && !/^\d{9}$/.test(v)) {
+                    popupContactPhoneError.innerText = "Must be exactly 9 digits.";
+                } else {
+                    popupContactPhoneError.innerText = "";
+                }
             };
 
             donationCat.onchange = () => {
